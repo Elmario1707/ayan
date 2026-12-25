@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Раскладка по коробам</title>
+<style>
+:root{--ink:#14213d;--blue:#2456e6;--line:#e1e6ef;--bg:#f2f4f8;--mut:#5d6b82}
+*{box-sizing:border-box}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:16px 24px}header h1{margin:0;font-size:24px}
+main{max-width:1360px;margin:auto;padding:18px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+section:empty{display:none}.wrap{overflow-x:auto}
+h3{margin:0 0 12px;font-size:18px}
+label{display:inline-block;margin:0 10px 10px 0;font-size:13px;color:var(--mut)}label input{display:block;margin-top:4px}
+input{font:inherit;padding:9px 11px;border:1px solid #c5cedd;border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid #a9c0ff;outline-offset:1px}
+#boxes{width:100px}#scan{width:min(380px,72vw);font-size:21px;border:2px solid var(--blue)}
+button{font:inherit;font-weight:600;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+#tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+#tabs button.on,#xlsx,#add,#manual{background:var(--blue);border-color:var(--blue);color:#fff}
+#undo{font-size:13px;font-weight:400;padding:5px 10px;color:var(--mut)}
+[data-del],[data-delbag],[data-delcode],#reset{color:#b42318}
+table{width:100%;border-collapse:collapse;margin-bottom:10px}
+th{font-size:13px;color:var(--mut);text-align:left;background:#f5f7fb;padding:9px}
+td{padding:7px 9px;border-bottom:1px solid var(--line)}
+td input{width:100%;min-width:56px}
+#new{display:none;background:#fff5da;padding:14px;border-radius:10px;margin:8px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+#msg{position:sticky;top:0;z-index:5;padding:12px;border-radius:8px;font-weight:600;margin-bottom:10px}
+#msg:empty{display:none}#msg.err{background:#fde2e0;color:#8f1d14}#msg.ok{background:#def3e3;color:#14612c}
+summary{cursor:pointer;font-weight:600}.bad{color:#b42318;font-weight:700}
+@media print{.np,header,#msg{display:none}body{background:#fff}main{padding:0}section{border:0;padding:0}td,th{border:1px solid #999}}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid #c5cedd;display:block}
+.layout{display:flex;align-items:flex-start}main{flex:1;min-width:0}
+nav{width:210px;padding:18px 0 18px 14px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0}
+nav button{text-align:left}nav button.on{background:var(--ink);color:#fff}
+.note{background:#fff0b8;border:2px solid #e0a800;border-radius:10px;padding:10px;font-size:14px;font-weight:600}
+[hidden],.off{display:none!important}
+@media(max-width:800px){.layout{display:block}nav{width:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:12px}}
+
+/* новый вид */
+:root{--ink:#10231f;--blue:#0f766e;--line:#e3e8e6;--bg:#f4f6f5;--mut:#66756f}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:18px 28px}
+header h1{font-size:22px;border-left:6px solid var(--blue);padding-left:12px}
+section{border-radius:16px;box-shadow:0 6px 20px rgba(16,35,31,.05);padding:22px}
+button{border-radius:10px}input,select{border-radius:10px;border-color:#cfd8d5}
+input:focus,button:focus-visible{outline-color:#8fd3ca}
+#scan{font-size:24px;padding:13px 15px}
+#tabs button{padding:14px 8px}
+nav button{border-color:transparent;background:transparent;padding:12px 14px}
+nav button.on{background:var(--blue);color:#fff}
+th{background:#eef4f2}h3{font-size:19px}
+#groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start;margin-top:12px}
+.group{border:2px solid var(--c);background:#fff}
+.group summary{list-style:none;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:180px;padding:16px;background:var(--c);color:#fff}
+.group summary::-webkit-details-marker{display:none}.group summary:focus-visible{outline:3px solid var(--ink)}
+.group b{font-size:21px;overflow-wrap:anywhere}.group .big{font-size:40px;font-weight:700;line-height:1}
+.group[open] summary{min-height:0}.group[open] .big{font-size:26px}
+.group table{margin:0;font-size:13px}.group th{background:#f5f7fb;padding:7px;border-radius:0}.group td{padding:7px;border:0}
+.group tbody{border-bottom:2px solid var(--line)}
+.group button{border-radius:0;font-size:12px;padding:4px 10px;margin-right:4px}
+#day{margin:14px 0;border-top:2px solid var(--line);padding-top:8px;overflow-x:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:8px 0}
+.tiles div{border:2px solid var(--line);padding:10px}.tiles b{display:block;font-size:26px}
+</style>
+</head>
+<body>
+<header><h1>Раскладка по коробам</h1></header>
+<div class="layout">
+<nav class="np"><button data-page="work">Раскладка</button><button data-page="arch">Архив</button><button data-page="bill">Счёт</button><button data-page="tools">Другие инструменты</button><button data-page="set">Настройки</button>
+</nav>
+<main>
+<div id="msg" role="status"></div>
+<section class="np"><label>ИП<input id="ip" placeholder="ИП Иванов"></label><label>Дата партии<input id="date" type="date"></label><label>№ поставки<input id="num" type="number" min="1"></label><button id="finish">Завершить партию</button><div class="actions" id="open"></div></section>
+<div class="grid np">
+<div><section class="np">
+<label>Всего коробов<input id="boxes" type="number" min="1"></label>
+<label>Штрих-код (сканер или вручную)<input id="scan" autocomplete="off"></label>
+<button id="manual">Добавить баркод</button> <button id="photo">Фото ШК</button> <button id="doc">Из файла</button><input type="file" id="docFile" accept=".pdf,.xlsx,.xls,.csv" hidden><input type="file" id="photoFile" accept="image/*" multiple hidden><div class="wrap" id="queue"></div>
+<label><input type="checkbox" id="artOn" style="display:inline;width:auto;margin:0 6px 0 0">Артикул</label>
+<div id="new">
+<div id="newText"></div><div class="actions" id="nPick" style="margin:8px 0"></div>
+<label id="nArtBox">Артикул<input id="nArt"></label><label>Размер<input id="nSize"></label><label>Цвет<input id="nColor"></label><label>Всего по плану, шт. (можно пусто)<input id="nPlan" type="number" min="0"></label>
+<button id="add">Добавить</button> <button id="cancel">Отмена</button>
+</div>
+<div><button id="undo" title="Назад (Ctrl+Z)">←</button> <button id="redo" title="Вперёд (Ctrl+Y)">→</button></div>
+<h3 style="margin-top:16px">Короба</h3><div id="tabs"></div>
+</section><section class="np wrap" id="box"></section></div>
+<div><section class="np wrap"><label>Поиск по баркоду (хватит 4 цифр)<input id="find"></label><div id="found"></div></section><section class="np wrap"><h3>Мешки</h3><div id="bags"></div><button id="addBag">Добавить мешок</button></section></div>
+</div>
+<section class="np wrap"><h3>Баркоды и план</h3><div id="codes"></div></section><section class="np actions"><button id="rep">Итоговый отчёт</button><button id="xlsx">Скачать Excel</button><button id="print">Скачать PDF</button><button id="backup">Резервная копия</button><button id="restore">Восстановить из копии</button><button id="reset">Очистить партию</button><input type="file" id="file" accept=".json" hidden></section><section class="np"><h3>Архив</h3><label>ИП<select id="aIp"></select></label><label>С даты<input id="from" type="date"></label><label>По дату<input id="to" type="date"></label><button id="aShow">Показать</button> <button id="aPdf">PDF</button> <button id="aXlsx">Excel</button><div id="day"><h3>Статистика дня</h3><label>Дата<input type="date" id="dayDate"></label><div id="dayStats"></div></div><div id="groups"></div></section>
+<section class="wrap" id="report"></section><section class="np wrap off" id="bill"><h3>Счёт</h3>
+<label>Партия из архива<select id="bParty"></select></label><label>Исполнитель<input id="bFrom" data-keep></label><label>Цены вписаны в<select id="bIn" data-keep><option>сом</option><option>руб</option></select></label><label>Счёт выставить в<select id="bCur" data-keep><option>сом</option><option>руб</option></select></label><label>Курс: 1 руб = ? сом<input id="bRate" type="number" min="0" step="any" data-keep></label>
+<table><tr><th>Услуга</th><th>Количество</th><th>Цена</th><th>Сумма</th><th></th></tr>
+<tr><td>Доставка (вес, кг)</td><td><input id="bKg" type="number" min="0" step="any"></td><td><input id="bKgPrice" type="number" min="0" step="any" data-keep></td><td id="bKgSum"></td></tr>
+<tr><td>Фулфилмент (ФФ, шт.)</td><td><input id="bQty" type="number" min="0" step="any"></td><td><input id="bFfPrice" type="number" min="0" step="any" data-keep></td><td id="bFfSum"></td></tr>
+<tbody id="bMore"></tbody></table>
+<button id="bAdd">+ Своя строка</button>
+<p style="font-size:24px;font-weight:700">Итого: <span id="bTotal">0</span></p>
+<button id="bPdf" style="background:var(--blue);color:#fff">Скачать счёт PDF</button> <button id="bWa" style="background:#15803d;color:#fff">Отправить в WhatsApp</button><label>Номер WhatsApp клиента<input id="bPhone" type="tel" placeholder="996…"></label><div class="actions" id="waNext"></div></section><section class="np" id="settings" hidden><details open><summary>Настройки</summary><label><input type="checkbox" id="voiceOn">Озвучка включена</label><p>Запиши две короткие фразы и выбери файлы.</p>
+<label>«Готово»<input type="file" accept="audio/*" data-voice="ok"></label><label>«Ошибка»<input type="file" accept="audio/*" data-voice="err"></label>
+<button id="test">Проверить звук</button> <button id="noVoice">Вернуть обычный голос</button></details></section>
+<section class="np" id="tools"><h3>Другие инструменты</h3><iframe id="numTool" title="Нумерация ШК коробов" style="width:100%;height:820px;border:0"></iframe></section>
+<script>document.getElementById('numTool').srcdoc="<!doctype html><html lang=\"ru\" data-theme=\"light\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>Нумерация ШК коробов<\/title>\n<meta name=\"claude:search\" content=\"Инструмент для нумерации этикеток со штрихкодами коробов WB. Загружаете PDF с ШК и таблицу с номерами коробов, получаете PDF с номером внизу каждой этикетки.\">\n<style>\n:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eeeaf3;--card:#fff;--ink:#17121f;--mute:#625a70;--acc:#6b1fa8;--on:#fff;--bad:#a8231f;color-scheme:light}\n@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15111b;--card:#211b2a;--ink:#f3eff8;--mute:#b0a6bf;--acc:#c995f2;--on:#17121f;--bad:#ff9a92;color-scheme:dark}}\n:root[data-theme=dark]{--bg:#15111b;--card:#211b2a;--ink:#f3eff8;--mute:#b0a6bf;--acc:#c995f2;--on:#17121f;--bad:#ff9a92;color-scheme:dark}\n*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}\nbody{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}\nmain{max-width:640px;margin:auto;padding:24px 16px}\nh1{font-size:28px;line-height:1.15;margin:0 0 20px;border-bottom:6px solid var(--ink);padding-bottom:12px}\nsection{background:var(--card);border:2px solid var(--ink);padding:16px;margin-bottom:12px}\nlabel{display:block;font-weight:700;margin-bottom:8px}\ninput[type=file],textarea{width:100%;color:var(--ink);background:var(--card);font:inherit}\ntextarea{border:1px solid var(--mute);padding:8px;margin-top:8px}\n.c{font-weight:400;display:flex;gap:8px;margin:0 0 12px}\nbutton{width:100%;padding:14px;font:700 18px system-ui,sans-serif;background:var(--acc);color:var(--on);border:0;cursor:pointer}\nbutton:disabled{opacity:.5}\n#msg{white-space:pre-wrap;overflow-wrap:anywhere}.bad{color:var(--bad)}[hidden]{display:none}\n<\/style><\/head><body><main>\n<h1>Нумерация ШК коробов<\/h1>\n<section><label for=\"lab\">1. PDF со штрихкодами<\/label><input type=\"file\" id=\"lab\" accept=\".pdf\"><\/section>\n<section><label for=\"tab\">2. Таблица с номерами (PDF)<\/label><input type=\"file\" id=\"tab\" accept=\".pdf\">\n<textarea id=\"txt\" rows=\"3\" placeholder=\"Или вставьте текстом, по строке на короб:&#10;1 26274488 35&#10;2 26274651 35\"><\/textarea><\/section>\n<label class=\"c\"><input type=\"checkbox\" id=\"sort\" checked> Расставить страницы по порядку номеров<\/label>\n<button id=\"go\">Пронумеровать<\/button>\n<p id=\"msg\" role=\"status\"><\/p>\n<button id=\"save\" hidden>Скачать готовый PDF<\/button>\n<\/main>\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js\"><\/script>\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js\"><\/script>\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js\"><\/script>\n<script>\nconst $=id=>document.getElementById(id);let out=null,dl=null;\nif(window.claude)claude.use('downloads').then(d=>dl=d);\nconst say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};\nasync function pages(buf){\n const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise,res=[];\n for(let i=1;i<=doc.numPages;i++){\n  const {items}=await(await doc.getPage(i)).getTextContent(),rows=[];\n  for(const it of items){if(!it.str.trim())continue;const y=it.transform[5];\n   let r=rows.find(r=>Math.abs(r.y-y)<2);if(!r)rows.push(r={y,a:[]});r.a.push(it)}\n  rows.sort((a,b)=>b.y-a.y);\n  res.push(rows.map(r=>r.a.sort((a,b)=>a.transform[4]-b.transform[4]).map(t=>t.str).join(' ').replace(/[ \\t]+/g,' ')).join('\\n'));\n }\n return res;\n}\nfunction table(text){\n const map=new Map(),dup=[];\n for(const m of text.matchAll(/(?<![\\d.])(\\d{1,4})[ \\t;|]+(\\d{8})(?!\\d)(?:[ \\t;|]+(\\d{1,4})(?![\\d.]))?/g)){\n  if(map.has(m[2]))dup.push(m[2]);map.set(m[2],{n:+m[1],q:m[3]?+m[3]:null})}\n return {map,dup};\n}\nasync function run(){\n out=null;$('save').hidden=true;\n const lf=$('lab').files[0],tf=$('tab').files[0],txt=$('txt').value.trim();\n if(!lf||(!tf&&!txt))return say('Загрузите PDF со штрихкодами и таблицу (или вставьте список).',1);\n $('go').disabled=true;say('Обрабатываю…');\n try{\n  const lb=await lf.arrayBuffer();\n  const {map,dup}=table(txt||(await pages(await tf.arrayBuffer())).join('\\n'));\n  if(!map.size)throw new Error('В таблице не нашлось строк вида «номер короба, 8 цифр ШК».');\n  const found=[],miss=[],warn=[],used=new Set();\n  (await pages(lb)).forEach((t,i)=>{\n   const c=[...t.matchAll(/(?<!\\d)(\\d{4}) ?(\\d{4})(?!\\d)/g)].map(m=>m[1]+m[2]).find(c=>map.has(c));\n   if(!c)return miss.push(i+1);\n   const e=map.get(c),q=t.match(/(\\d+) ?шт/);\n   if(used.has(c))warn.push('Повтор этикетки '+c);used.add(c);\n   if(e.q&&q&&+q[1]!==e.q)warn.push(`Короб ${e.n}: на этикетке ${q[1]} шт, в таблице ${e.q}`);\n   found.push({i,n:e.n});\n  });\n  if(!found.length)throw new Error('Ни один ШК не совпал с таблицей. Проверьте, что файлы от одной поставки и это не сканы.');\n  dup.forEach(c=>warn.push('ШК дважды в таблице: '+c));\n  if(miss.length)warn.push('Нет в таблице, страницы без номера (в конце или на месте): '+miss.join(', '));\n  const lost=[...map].filter(([c])=>!used.has(c)).map(([,e])=>e.n);\n  if(lost.length)warn.push('Нет этикеток для коробов: '+lost.join(', '));\n  const {PDFDocument,StandardFonts,rgb}=PDFLib;\n  const src=await PDFDocument.load(lb),font=await src.embedFont(StandardFonts.HelveticaBold),ps=src.getPages();\n  for(const f of found){const p=ps[f.i],b=p.getCropBox(),s=b.height*.13,t=String(f.n);\n   p.drawText(t,{x:b.x+b.width*.55-font.widthOfTextAtSize(t,s)/2,y:b.y+b.height*.07,size:s,font,color:rgb(0,0,0)})}\n  let res=src;\n  if($('sort').checked){\n   const order=[...found].sort((a,b)=>a.n-b.n).map(f=>f.i).concat(miss.map(n=>n-1));\n   res=await PDFDocument.create();\n   (await res.copyPages(await PDFDocument.load(await src.save()),order)).forEach(p=>res.addPage(p));\n  }\n  out={data:new Blob([await res.save()],{type:'application/pdf'}),filename:lf.name.replace(/\\.pdf$/i,'')+'_номера.pdf'};\n  say(`Пронумеровано: ${found.length} из ${ps.length}.`+(warn.length?'\\n\\nПроверьте:\\n'+warn.join('\\n'):' Всё совпало.'),warn.length);\n  $('save').hidden=false;\n }catch(e){say('Не получилось: '+e.message,1)}\n finally{$('go').disabled=false}\n}\n$('go').onclick=run;\nfor(const id of ['lab','tab','txt','sort'])$(id).addEventListener('change',()=>{out=null;$('save').hidden=true;say('')});\n$('save').onclick=async()=>{\n try{\n  if(dl)await dl.save(out);\n  else{const a=document.createElement('a');a.href=URL.createObjectURL(out.data);a.download=out.filename;a.click()}\n }catch(e){say('Файл не сохранён. Нажмите «Скачать» ещё раз.',1)}\n};\n<\/script><\/body><\/html>\n";</script>
+<section class="np actions" id="service"></section>
+</main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KEY='raskladka1';
+const fresh=()=>({boxes:15,cur:1,dict:{},items:[],info:{},bags:[],plan:{},open:[],ip:'',num:1,date:new Date().toLocaleDateString('sv'),archive:[]});
+let S=fresh(),past=[],pending=null;
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+function upgrade(){for(const c in S.dict)if(S.dict[c].plan){S.plan[c]=S.dict[c].plan;delete S.dict[c].plan}}
+const nextNum=()=>1+Math.max(0,...[...S.archive,...S.open].map(a=>a.num||0));
+const PARTY=['ip','num','date','boxes','cur','items','info','bags','plan'];
+const party=()=>Object.fromEntries(PARTY.map(k=>[k,S[k]]));
+const load=p=>{const f=fresh();PARTY.forEach(k=>S[k]=p?p[k]:f[k])};
+function switched(text){past=[];future=[];last=JSON.stringify(S);store();$('report').innerHTML='';$('find').value='';$('queue').innerHTML='';$('msg').textContent='';$('msg').className='';closeNew();render();if(text)say('ok',text)}
+function numbering(){const n={};S.archive.forEach(a=>{a.num=a.num||(n[a.ip]||0)+1;n[a.ip]=a.num})}
+upgrade();numbering();let future=[],last=JSON.stringify(S);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const info=b=>S.info[b]||(S.info[b]={w:'',closed:false});
+const bagOf=b=>{const i=S.bags.findIndex(g=>g.boxes.includes(b));return i<0?'':i+1};
+const total=c=>S.items.reduce((n,x)=>n+(x.code===c?x.qty:0),0);
+const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
+const kg=a=>Math.round(a.reduce((n,v)=>n+num(v),0)*1000)/1000;
+function say(kind,text){
+  $('msg').textContent=text;$('msg').className=kind;
+  try{if(!localStorage.getItem('voice_on'))return;const f=localStorage.getItem('voice_'+kind);
+    if(f)return void new Audio(f).play().catch(()=>{});
+    speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(kind==='ok'?'Готово':'Ошибка');u.lang='ru-RU';speechSynthesis.speak(u)}catch(e){}
+}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say('err','Автосохранение не работает. Сделай резервную копию.')}window.onStore&&window.onStore()}
+function commit(){future=[];past.push(last);if(past.length>50)past.shift();last=JSON.stringify(S);store();$('report').innerHTML='';render()}
+const over=c=>{const p=S.plan[c];return p&&total(c)>p?total(c)-p:0};
+const short=c=>/^\d+$/.test(c)?c.slice(-4):c;
+function add(c){
+  const b=S.cur;
+  if(info(b).closed)return say('err','Короб '+b+' закрыт. Открой его или выбери другой.');
+  const p=S.plan[c];
+  if(p&&total(c)+1>p){commit();return say('err',short(c)+': по плану '+p+' шт., всё уже разложено.')}
+  let i=S.items.findIndex(x=>x.box===b&&x.code===c);
+  if(i<0){i=S.items.push({box:b,code:c,qty:1})-1;say('ok','Добавлен '+short(c)+'. Впиши количество и нажми Enter.')}
+  else say('ok','Этот баркод уже есть в коробе. Проверь количество и нажми Enter.');
+  commit();const q=document.querySelector('[data-k="qty'+i+'"]');q.focus();q.select();
+}
+function scan(){
+  const c=$('scan').value.trim();if(!c)return $('scan').focus();
+  $('scan').value='';
+  if(!S.ip){$('ip').focus();return say('err','Сначала впиши ИП.')}
+  if(info(S.cur).closed)return say('err','Короб '+S.cur+' закрыт.');
+  if(S.dict[c])return add(c);
+  $('nPlan').value='';
+  pending=c;$('new').style.display='block';$('newText').textContent='Новый баркод '+c;$('nSize').focus();picks();
+}
+function closeNew(){pending=null;$('nPick').innerHTML='';$('new').style.display='none';['nArt','nSize','nColor','nPlan'].forEach(i=>$(i).value='');$('scan').focus()}
+function saveNew(){
+  if(!pending)return;const c=pending;
+  S.dict[c]={size:$('nSize').value.trim(),color:$('nColor').value.trim(),art:$('nArt').value.trim()};S.plan[c]=num($('nPlan').value);
+  closeNew();add(c);
+}
+$('scan').onkeydown=e=>{if((e.key==='Enter'||e.key==='Tab')&&e.target.value.trim()){e.preventDefault();scan()}};
+$('new').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();saveNew()}};
+$('manual').onclick=scan;$('add').onclick=saveNew;$('cancel').onclick=closeNew;
+const inp=(k,a,v,extra='')=>`<input data-k="${k}" ${a} value="${esc(v)}" ${extra}>`;
+const table=(head,rows)=>'<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>';
+function render(){
+  const btn=(p,a)=>`<button ${a}>${esc(p.ip||'Без ИП')}, №${p.num} (${p.items.reduce((n,x)=>n+x.qty,0)} шт.)</button>`;
+  $('open').innerHTML=btn(S,'style="background:var(--blue);color:#fff"')+S.open.map((p,i)=>btn(p,`data-open="${i}"`)).join('')+'<button data-newparty="1">+ Новая партия</button>';
+  $('boxes').value=S.boxes;$('ip').value=S.ip;$('date').value=S.date;$('num').value=S.num;
+  const names=[...new Set(S.archive.map(a=>a.ip))],was=$('aIp').value;
+  $('aIp').innerHTML='<option value="">Все ИП</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');$('aIp').value=names.includes(was)?was:'';
+  let t=`<button data-box="0" class="${S.cur?'':'on'}">Без короба (${S.items.reduce((n,x)=>n+(x.box?0:x.qty),0)})</button>`;for(let b=1;b<=S.boxes;b++)t+=`<button data-box="${b}" class="${b===S.cur?'on':''}">${info(b).closed?'🔒 ':''}Короб ${b} (${S.items.reduce((n,x)=>n+(x.box===b?x.qty:0),0)})</button>`;
+  $('tabs').innerHTML=t;
+  const me=info(S.cur),off=me.closed?'disabled':'',rows=[];let sum=0;
+  S.items.forEach((x,i)=>{if(x.box!==S.cur)return;const d=S.dict[x.code];sum+=x.qty;
+    rows.push([...(artOn()?[esc(d.art)]:[]),esc(d.size),isCode(x.code)?esc(x.code.slice(-4)):'без ШК',inp('qty'+i,`data-qty="${i}" type="number" min="0"`,x.qty,off),esc(d.color),over(x.code)?`<span class="bad">Больше плана на ${over(x.code)}</span>`:'',`<select data-k="mv${i}" data-mv="${i}" ${off}>`+[...Array(S.boxes+1)].map((_,b)=>`<option value="${b}" ${b===x.box?'selected':''}>${b?'Короб '+b:'Без короба'}</option>`).join('')+'</select>',`<button data-del="${i}" ${off}>Удалить</button>`])});
+  $('box').innerHTML=`<h3>${S.cur?'Короб №'+S.cur:'Без короба'}${bagOf(S.cur)?', мешок №'+bagOf(S.cur):''}</h3>`+table([...(artOn()?['Артикул']:[]),'Размер','Баркод','Штук','Цвет','','Переместить',''],rows)+`<p>Всего: ${sum} шт.</p>`+(S.cur?`<label>Вес короба, кг${inp('bw','data-boxw="1" inputmode="decimal"',me.w)}</label> <button data-close="1">${me.closed?'Открыть короб':'Закрыть короб'}</button><div><label>Копировать этот короб в №<input id="copyTo" type="number" min="1"></label> <button data-copy="1">Копировать</button></div>`:'');
+  $('bags').innerHTML=table(['Мешок','Номера коробов через запятую','Вес, кг',''],S.bags.map((g,i)=>[i+1,inp('g'+i,`data-bag="${i}"`,g.boxes.join(', ')),inp('gw'+i,`data-bagw="${i}" inputmode="decimal"`,g.w),`<button data-delbag="${i}">Удалить</button>`]));
+  $('codes').innerHTML=table(['Баркод',...(artOn()?['Артикул']:[]),'Размер','Цвет','План','Разложено','Осталось',''],Object.entries(S.dict).filter(([c])=>c in S.plan||total(c)).map(([c,d])=>[isCode(c)?esc(c):esc(c)+`<input data-link="${esc(c)}" placeholder="пикни баркод">`,...[...(artOn()?['art']:[]),'size','color','plan'].map(f=>inp(f+c,`data-code="${esc(c)}" data-f="${f}"`,(f==='plan'?S.plan[c]:d[f])||'')),`<span class="${over(c)?'bad':''}">${total(c)}${S.plan[c]?' из '+S.plan[c]:''}</span>`,S.plan[c]?Math.max(0,S.plan[c]-total(c)):'',`<button data-tobox="${esc(c)}">В короб</button> <button data-delcode="${esc(c)}">Удалить</button>`]));
+  find();archive();billList();
+}
+const COLORS=['#1d4ed8','#b91c1c','#15803d','#7e22ce','#c2410c','#0f766e','#be185d','#3f3f46'];
+const opened=new Set();
+function dayStats(){
+  const list=S.archive.filter(a=>a.date===$('dayDate').value);
+  const calc=l=>{const units=l.reduce((n,a)=>n+a.items.reduce((m,x)=>m+x.qty,0),0);
+    let boxes=0,bags=0,w=0;l.forEach(a=>{const b=[...new Set(a.items.filter(x=>x.qty&&x.box).map(x=>x.box))];boxes+=b.length;bags+=a.bags.filter(g=>g.boxes.length).length;w+=kg(a.bags.map(g=>g.w))||kg(b.map(n=>(a.info[n]||{}).w||0))});
+    return [l.length,boxes,bags,units,Math.round(w*1000)/1000]};
+  const ips=[...new Set(list.map(a=>a.ip))],names=['Партий','Коробов','Мешков','Штук','Вес, кг'];
+  $('dayStats').innerHTML=list.length?'<div class="tiles">'+[['ИП',ips.length],...calc(list).map((v,i)=>[names[i],v])].map(([n,v])=>`<div><b>${v}</b>${n}</div>`).join('')+'</div>'
+    +table(['ИП',...names],ips.map(ip=>[esc(ip),...calc(list.filter(a=>a.ip===ip))])):'<p>За этот день в архиве ничего нет.</p>';
+}
+function market(a){
+  if(!window.XLSX)return say('err','Для Excel нужен интернет.');
+  const sum={};a.items.filter(x=>x.qty>0).forEach(x=>sum[x.code]=(sum[x.code]||0)+x.qty);
+  const all=Object.entries(sum),good=all.filter(([c])=>isCode(c)),bad=all.length-good.length;
+  if(!good.length)return say('err','В этой партии нет товаров с баркодом.');
+  if(bad&&!confirm('У '+bad+' товаров нет баркода, в файл они не попадут. Скачать остальное?'))return;
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([['Баркод','Количество'],...good]);
+  ws['!cols']=[{wch:18},{wch:12}];XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+  XLSX.writeFile(wb,'wb-postavka-'+a.num+'.xlsx');say('ok','Файл для маркетплейса скачан.');
+}
+{const n=new Date();$('dayDate').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+$('dayDate').onchange=dayStats;
+function archive(){
+  dayStats();
+  const ip=$('aIp').value,f=$('from').value,t=$('to').value,names=[...new Set(S.archive.map(a=>a.ip))];
+  const units=a=>a.items.reduce((n,x)=>n+x.qty,0),used=a=>new Set(a.items.filter(x=>x.qty&&x.box).map(x=>x.box)).size;
+  $('groups').innerHTML=names.map((name,k)=>{
+    const list=S.archive.map((a,i)=>[a,i]).filter(([a])=>a.ip===name&&(!ip||a.ip===ip)&&(!f||a.date>=f)&&(!t||a.date<=t)).reverse();
+    if(!list.length)return '';
+    return `<details class="group" style="--c:${COLORS[k%COLORS.length]}" data-ip="${esc(name)}" ${opened.has(name)?'open':''}><summary><b>${esc(name)}</b><div><div class="big">${list.reduce((n,[a])=>n+units(a),0)} шт.</div>Партий: ${list.length}, коробов: ${list.reduce((n,[a])=>n+used(a),0)}<br>Последняя: ${esc(list.map(([a])=>a.date).sort().pop().split('-').reverse().join('.'))}</div><small>Нажми, чтобы развернуть или свернуть</small></summary><table><thead><tr><th>№</th><th>Дата</th><th>Коробов</th><th>Штук</th></tr></thead>`
+      +list.map(([a,i])=>`<tbody><tr><td><b style="font-size:15px">${esc(a.num)}</b></td><td>${esc(a.date.split('-').reverse().join('.'))}</td><td>${used(a)}</td><td>${units(a)}</td></tr><tr><td colspan="4"><button data-arch="show" data-i="${i}">Посмотреть</button><button data-arch="pdf" data-i="${i}">PDF</button><button data-arch="xlsx" data-i="${i}">Excel</button><button data-arch="bill" data-i="${i}">Счёт</button><button data-arch="wb" data-i="${i}" style="background:#6d28d9;color:#fff">Для маркетплейса</button></td></tr></tbody>`).join('')+'</table></details>';
+  }).join('')||'<p>Здесь пока пусто. Завершённые партии появятся тут.</p>';
+}
+$('groups').addEventListener('toggle',e=>{const d=e.target;d.open?opened.add(d.dataset.ip):opened.delete(d.dataset.ip)},true);
+$('groups').addEventListener('click',e=>{
+  const d=e.target.dataset;if(!d.arch)return;
+  const list=[S.archive[d.i]];
+  if(d.arch==='wb')market(S.archive[d.i]);else if(d.arch==='bill'){page('bill');$('bParty').value=d.i;billFill()}else if(d.arch==='pdf')pdf(list);else if(d.arch==='xlsx')excel(list);else{show(list);$('report').scrollIntoView()}
+});
+const money=v=>(Math.round(v*100)/100).toLocaleString('ru-RU');
+function billList(){
+  const was=$('bParty').value;
+  $('bParty').innerHTML='<option value="">Выбери партию</option>'+S.archive.map((a,i)=>`<option value="${i}">${esc(a.ip)}, №${esc(a.num)} от ${esc(a.date.split('-').reverse().join('.'))}</option>`).reverse().join('');
+  $('bParty').value=S.archive[was]?was:'';
+}
+function billFill(){
+  const a=S.archive[$('bParty').value];
+  $('bQty').value=a?a.items.reduce((n,x)=>n+x.qty,0):'';
+  const bags=kg(a?a.bags.map(g=>g.w):[]),boxes=kg(a?[...new Set(a.items.filter(x=>x.qty&&x.box).map(x=>x.box))].map(b=>(a.info[b]||{}).w||0):[]);
+  $('bKg').value=a?bags||boxes:'';
+  let phone='';try{phone=(a&&localStorage.getItem('raskladka_wa_'+a.ip))||''}catch(e){}$('bPhone').value=phone;billCount();
+}
+function billRows(){
+  const rows=[['Доставка по весу, кг',num($('bKg').value),num($('bKgPrice').value)],['Фулфилмент (ФФ), шт.',num($('bQty').value),num($('bFfPrice').value)]];
+  [...$('bMore').rows].forEach(r=>{const v=[...r.querySelectorAll('input')].map(i=>i.value);rows.push([v[0]||'Услуга',num(v[1]),num(v[2])])});
+  return rows.map(r=>[...r,Math.round(r[1]*r[2]*100)/100]);
+}
+function rateK(){
+  const from=$('bIn').value,to=$('bCur').value,r=num($('bRate').value);
+  return from===to?1:!r?0:from==='руб'?r:1/r;
+}
+function billOut(){const k=rateK();return billRows().map(r=>[r[0],r[1],r[2]*k,Math.round(r[3]*k*100)/100])}
+function billCount(){
+  const rows=billRows(),cells=[$('bKgSum'),$('bFfSum'),...[...$('bMore').rows].map(r=>r.cells[3])];
+  cells.forEach((c,i)=>c.textContent=money(rows[i][3]));
+  const sum=rows.reduce((n,r)=>n+r[3],0),from=$('bIn').value,to=$('bCur').value;
+  $('bTotal').textContent=from===to?money(sum)+' '+to:!rateK()?'впиши курс':money(billOut().reduce((n,r)=>n+r[3],0))+' '+to+' ('+money(sum)+' '+from+')';
+  $('waNext').innerHTML='';
+}
+$('bParty').onchange=billFill;
+$('bAdd').onclick=()=>{$('bMore').insertAdjacentHTML('beforeend','<tr><td><input placeholder="Название услуги"></td><td><input type="number" min="0" step="any" value="1"></td><td><input type="number" min="0" step="any"></td><td></td><td><button data-brow="1">Удалить</button></td></tr>');billCount()};
+$('bMore').onclick=e=>{if(e.target.dataset.brow){e.target.closest('tr').remove();billCount()}};
+$('bill').addEventListener('input',e=>{if(e.target.dataset.keep!==undefined)try{localStorage.setItem('raskladka_'+e.target.id,e.target.value)}catch(x){}billCount()});
+document.querySelectorAll('#bill [data-keep]').forEach(el=>{try{const v=localStorage.getItem('raskladka_'+el.id);if(v!==null)el.value=v}catch(x){}});
+function billNode(){
+  const a=S.archive[$('bParty').value],cur=esc($('bCur').value),rows=billOut().filter(r=>r[3]>0);
+  const goods={};a.items.filter(x=>x.qty).forEach(x=>{const c=(a.dict[x.code]||{}).color||'без цвета';goods[c]=(goods[c]||0)+x.qty});
+  const table=(head,body)=>'<table style="width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13px"><tr>'+head.map(h=>'<th style="background:#0f766e;color:#fff;padding:7px;text-align:left">'+h+'</th>').join('')+'</tr>'+body.map(r=>'<tr>'+r.map(v=>'<td style="padding:7px;border-bottom:1px solid #dde5e3">'+v+'</td>').join('')+'</tr>').join('')+'</table>';
+  const el=document.createElement('div');el.style.cssText='width:720px;background:#fff;color:#10231f;font-family:Segoe UI,Arial,sans-serif;text-align:left';
+  el.innerHTML='<div style="font-size:24px;font-weight:700;border-bottom:3px solid #0f766e;padding-bottom:8px;margin-bottom:12px">Счёт №'+esc(a.num)+' от '+new Date().toLocaleDateString('ru-RU')+'</div>'
+    +'<p style="font-size:13px;line-height:1.7">Исполнитель: '+esc($('bFrom').value||'______________________')+'<br>Заказчик: <b>'+esc(a.ip)+'</b><br>Поставка №'+esc(a.num)+' от '+a.date.split('-').reverse().join('.')+'</p>'
+    +table(['Услуга','Количество','Цена, '+cur,'Сумма, '+cur],rows.map(r=>[esc(r[0]),money(r[1]),money(r[2]),money(r[3])]))
+    +'<div style="font-size:20px;font-weight:700;text-align:right;margin-bottom:22px">Итого: '+money(rows.reduce((n,r)=>n+r[3],0))+' '+cur+'</div>'
+    +($('bIn').value!==$('bCur').value?'<p style="font-size:12px;text-align:right;margin-top:-16px">Курс: 1 руб = '+money(num($('bRate').value))+' сом</p>':'')
+    +table(['Товар (цвет)','Штук'],Object.entries(goods).map(([c,n])=>[esc(c),n]))
+    +'<p style="margin-top:36px;font-size:13px">Исполнитель: ______________ &nbsp; М.П.</p><p style="margin-top:28px;font-size:13px">Заказчик: ______________ &nbsp; М.П.</p>';
+  return el;
+}
+function billReady(){
+  if(!S.archive[$('bParty').value])return say('err','Выбери партию из архива.');
+  if(!billRows().some(r=>r[3]>0))return say('err','Впиши цены.');
+  if(!rateK())return say('err','Впиши курс.');
+  if(!window.html2pdf)return say('err','Для PDF нужен интернет.');
+  return true;
+}
+const billName=()=>'schet-'+S.archive[$('bParty').value].num+'.pdf';
+function billPdf(){
+  window.scrollTo(0,0);
+  return html2pdf().set({margin:10,filename:billName(),html2canvas:{scale:2,scrollX:0,scrollY:0},jsPDF:{format:'a4',orientation:'portrait'}}).from(billNode());
+}
+$('bPdf').onclick=()=>{if(billReady())billPdf().save().then(()=>say('ok','Счёт скачан.')).catch(()=>say('err','PDF не получился.'))};
+$('bWa').onclick=async()=>{
+  if(!billReady())return;
+  const a=S.archive[$('bParty').value],phone=$('bPhone').value.replace(/\D/g,'');
+  const text='Счёт №'+a.num+' для '+a.ip+'. Итого: '+money(billOut().reduce((n,r)=>n+r[3],0))+' '+$('bCur').value;
+  try{
+    const blob=await billPdf().outputPdf('blob'),file=new File([blob],billName(),{type:'application/pdf'});
+    const share=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    $('waNext').innerHTML=(share?'<button id="waShare">Отправить PDF (выбери WhatsApp)</button>':'')+'<button id="waSave">Скачать PDF</button><a target="_blank" rel="noopener" href="https://wa.me/'+phone+'?text='+encodeURIComponent(text)+'">Открыть чат WhatsApp</a>';
+    if(share)$('waShare').onclick=()=>navigator.share({files:[file],text}).catch(e=>{if(e.name!=='AbortError')say('err','Не получилось отправить. Скачай PDF и прикрепи в чате.')});
+    $('waSave').onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=file.name;l.click()};
+    say('ok',share?'Счёт готов. Нажми «Отправить PDF».':'Счёт готов. Скачай PDF, открой чат и прикрепи файл.');
+  }catch(e){say('err','PDF не получился.')}
+};
+$('bPhone').oninput=()=>{const a=S.archive[$('bParty').value];if(a)try{localStorage.setItem('raskladka_wa_'+a.ip,$('bPhone').value)}catch(e){}$('waNext').innerHTML=''};
+['aIp','from','to'].forEach(i=>$(i).addEventListener('change',archive));
+function find(){
+  const q=$('find').value.trim();
+  $('found').innerHTML=q?table(['Баркод','Короб','Мешок','Штук'],S.items.filter(x=>x.code.includes(q)).map(x=>[esc(x.code),x.box,bagOf(x.box),x.qty])):'';
+}
+$('find').oninput=find;
+document.body.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset,v=t.value.trim();
+  if(!d.k)return;
+  if(d.mv!==undefined){
+    const x=S.items[d.mv],b=+v;
+    if(info(b).closed){say('err','Короб '+b+' закрыт.');return render()}
+    const y=S.items.find(z=>z!==x&&z.box===b&&z.code===x.code);
+    if(y){y.qty+=x.qty;S.items.splice(+d.mv,1)}else x.box=b;
+  }else if(d.qty!==undefined){
+    const x=S.items[d.qty],n=Math.floor(num(v)),p=S.plan[x.code],all=total(x.code)-x.qty+n;
+    if(p&&all>p&&n>x.qty){say('err',`Баркод ${x.code.slice(-4)}: по плану ${p}, а получается ${all}. Лишних ${all-p}.`);t.value=x.qty;return}
+    x.qty=n;say('ok','Записано: '+n+' шт.');
+  }else if(d.boxw)info(S.cur).w=v;
+  else if(d.bagw!==undefined)S.bags[d.bagw].w=v;
+  else if(d.bag!==undefined){
+    const list=[...new Set((v.match(/\d+/g)||[]).map(Number))];
+    const wrong=list.find(b=>b<1||b>S.boxes),dup=list.find(b=>bagOf(b)&&bagOf(b)!==+d.bag+1);
+    if(wrong!==undefined){say('err','Короба '+wrong+' нет.');return render()}
+    if(dup){say('err',`Короб ${dup} уже в мешке ${bagOf(dup)}.`);return render()}
+    S.bags[d.bag].boxes=list;say('ok','Мешок '+(+d.bag+1)+' записан.');
+  }else if(d.f==='plan')S.plan[d.code]=num(v);
+  else S.dict[d.code][d.f]=v;
+  setTimeout(()=>{const k=document.activeElement.dataset.k;commit();const el=k&&document.querySelector(`[data-k="${CSS.escape(k)}"]`);if(el)el.focus()},0);
+});
+document.body.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.qty!==undefined){e.target.blur();$('scan').focus()}});
+document.body.addEventListener('click',e=>{
+  const d=e.target.dataset;
+  if(d.box!==undefined){S.cur=+d.box;last=JSON.stringify(S);store();render();$('scan').focus()}
+  if(d.tobox!==undefined){
+    if(!S.ip){$('ip').focus();return say('err','Сначала впиши ИП.')}
+    add(d.tobox);
+  }
+  if(d.delcode!==undefined){
+    const c=d.delcode,inBox=S.items.filter(x=>x.code===c),shut=inBox.find(x=>info(x.box).closed);
+    if(shut)return say('err','Баркод лежит в закрытом коробе '+shut.box+'. Сначала открой его.');
+    const n=total(c);
+    if(!confirm('Удалить баркод '+c+'?'+(n?' Он также удалится из коробов, всего '+n+' шт.':'')))return;
+    S.items=S.items.filter(x=>x.code!==c);if(!S.open.some(p=>p.plan[c]||p.items.some(x=>x.code===c)))delete S.dict[c];delete S.plan[c];
+    say('ok','Баркод удалён. Вернуть можно кнопкой ←.');commit();
+  }
+  if(d.open!==undefined){
+    const next=S.open[d.open];
+    if(S.ip||S.items.length)S.open[d.open]=party();else S.open.splice(+d.open,1);
+    load(next);switched('Открыта партия: '+(S.ip||'без ИП')+', №'+S.num+'.');
+  }
+  if(d.newparty){
+    if(!S.ip&&!S.items.length){$('ip').focus();return say('err','Эта партия ещё пустая. Впиши в неё ИП.')}
+    S.open.push(party());load();S.num=nextNum();switched('Новая партия. Впиши ИП.');$('ip').focus();
+  }
+  if(d.del!==undefined){S.items.splice(+d.del,1);commit()}
+  if(d.delbag!==undefined&&confirm('Удалить мешок? Следующие мешки сдвинутся по номерам.')){S.bags.splice(+d.delbag,1);commit()}
+  if(d.copy){
+    const b=parseInt($('copyTo').value),src=S.items.filter(x=>x.box===S.cur&&x.qty);
+    if(!(b>=1&&b<=S.boxes)||b===S.cur||!src.length)return say('err','Укажи другой номер короба.');
+    if(info(b).closed||S.items.some(x=>x.box===b))return say('err','Короб '+b+' закрыт или не пустой.');
+    const x=src.find(x=>S.plan[x.code]&&total(x.code)+x.qty>S.plan[x.code]);
+    if(x)return say('err','Баркод '+x.code.slice(-4)+': копия превысит план.');
+    src.forEach(x=>S.items.push({box:b,code:x.code,qty:x.qty}));say('ok','Короб скопирован в №'+b+'.');commit();
+  }
+  if(d.close){const m=info(S.cur);m.closed=!m.closed;say('ok','Короб '+S.cur+(m.closed?' закрыт.':' открыт.'));commit()}
+});
+$('addBag').onclick=()=>{S.bags.push({boxes:[],w:''});commit()};
+function travel(from,to){
+  if(!from.length)return say('err','Дальше некуда.');
+  to.push(last);last=from.pop();S=JSON.parse(last);store();$('report').innerHTML='';closeNew();render();
+}
+$('undo').onclick=()=>travel(past,future);$('redo').onclick=()=>travel(future,past);
+$('ip').onchange=e=>{const v=e.target.value.trim();if(S.ip&&v&&v!==S.ip&&S.items.length&&!confirm('Переименовать эту партию в «'+v+'»? Чтобы начать другое ИП, нажми «Отмена», потом «+ Новая партия».'))return render();if(v||!S.items.length){if(!S.ip&&v)S.num=nextNum();S.ip=v}commit()};
+$('num').onchange=e=>{S.num=Math.max(1,parseInt(e.target.value)||1);commit()};
+$('date').onchange=e=>{if(e.target.value)S.date=e.target.value;commit()};
+document.addEventListener('keydown',e=>{
+  if(!e.ctrlKey)return;
+  if(e.shiftKey&&e.code==='KeyV'){e.preventDefault();$('settings').hidden=!$('settings').hidden;page('set');return}
+  if(e.target.tagName==='INPUT'&&!(e.target.id==='scan'&&!e.target.value))return;
+  if(e.code==='KeyZ'){e.preventDefault();$('undo').click()}
+  if(e.code==='KeyY'){e.preventDefault();$('redo').click()}
+});
+$('voiceOn').checked=!!localStorage.getItem('voice_on');
+$('voiceOn').onchange=e=>e.target.checked?localStorage.setItem('voice_on','1'):localStorage.removeItem('voice_on');
+$('boxes').onchange=e=>{
+  const used=Math.max(1,...S.items.map(x=>x.box),...S.bags.flatMap(g=>g.boxes));
+  S.boxes=Math.max(used,parseInt(e.target.value)||1);S.cur=Math.min(S.cur,S.boxes);commit();
+};
+const current=()=>({ip:S.ip,num:S.num,date:S.date,boxes:S.boxes,items:S.items,info:S.info,bags:S.bags,plan:S.plan,dict:S.dict});
+function data(list){
+  const codes=[],boxes=[],bags=[],sum=[];let nb=0,ng=0,qty=0,wb=0,wg=0;
+  list.forEach(p=>{
+    const head=[p.ip,p.date],bag=b=>{const i=p.bags.findIndex(g=>g.boxes.includes(b));return i<0?'':i+1};
+    const items=p.items.filter(x=>x.qty>0).sort((a,b)=>a.box-b.box);
+    new Set([...items.map(x=>x.code),...Object.keys(p.plan).filter(c=>p.plan[c])]).forEach(c=>{
+      const d=p.dict[c],r=items.filter(x=>x.code===c),n=r.reduce((a,x)=>a+x.qty,0),pl=p.plan[c];
+      codes.push([...head,c,d.size,d.color,n,pl||'',pl?n-pl:'',r.map(x=>(x.box?'короб '+x.box:'без короба')+': '+x.qty).join('; '),...(artOn()?[d.art||'']:[])]);
+    });
+    items.forEach(x=>{qty+=x.qty;boxes.push([...head,bag(x.box),x.box||'без короба',p.dict[x.code].size,x.code,x.qty,p.dict[x.code].color,(p.info[x.box]||{}).w||'',...(artOn()?[p.dict[x.code].art||'']:[])])});
+    const used=new Set(items.map(x=>x.box).filter(Boolean));nb+=used.size;used.forEach(b=>wb+=num((p.info[b]||{}).w));
+    p.bags.forEach((g,i)=>{if(!g.boxes.length&&!g.w)return;ng++;wg+=num(g.w);bags.push([...head,i+1,g.boxes.join(', '),g.w])});
+  });
+  sum.push([list.length,nb,ng,qty,kg([wb]),kg([wg])]);
+  return [
+    ['Поставки',['ИП','№ поставки','Дата'],list.map(p=>[p.ip,p.num,p.date])],
+    ['Сводка',['Партий','Коробов','Мешков','Штук','Вес коробов, кг','Вес мешков, кг'],sum],
+    ['По баркодам',['ИП','Дата','Баркод','Размер','Цвет','Штук','План','Разница','Где лежит',...(artOn()?['Артикул']:[])],codes],
+    ['По коробам',['ИП','Дата','Мешок','Короб','Размер','Баркод','Штук','Цвет','Вес короба',...(artOn()?['Артикул']:[])],boxes],
+    ['Мешки',['ИП','Дата','Мешок','Короба','Вес, кг'],bags]
+  ];
+}
+function show(list){$('report').innerHTML=data(list).map(([n,h,r])=>'<h3>'+n+'</h3>'+table(h,r.map(a=>a.map(esc)))).join('')}
+function picked(){
+  const ip=$('aIp').value,f=$('from').value,t=$('to').value;
+  const l=S.archive.filter(a=>(!ip||a.ip===ip)&&(!f||a.date>=f)&&(!t||a.date<=t));
+  if(!l.length)say('err','За этот период партий нет.');return l;
+}
+function reportNode(list){
+  const [posts,total,...parts]=data(list),ips=[...new Set(list.map(p=>p.ip))].join(', ');
+  const dates=list.map(p=>p.date).sort(),ru=d=>d.split('-').reverse().join('.');
+  const period=dates[0]===dates[dates.length-1]?ru(dates[0]):ru(dates[0])+' – '+ru(dates[dates.length-1]);
+  const t=total[2][0],cards=[['Коробов',t[1]],['Мешков',t[2]],['Штук',t[3]],['Вес коробов, кг',t[4]],['Вес мешков, кг',t[5]]];
+  const arch=[...new Set(S.archive.map(a=>a.ip))];
+  const colorOf=p=>S.archive.includes(p)?COLORS[arch.indexOf(p.ip)%COLORS.length]:'#0f766e';
+  const main=new Set(list.map(p=>p.ip)).size===1?colorOf(list[0]):'#27272a';
+  const grid=(head,rows,widths=[],color=main)=>'<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:10px"><thead><tr>'+head.map((h,i)=>'<th style="width:'+(widths[i]||'auto')+';background:'+color+';color:#fff;padding:2px 5px;text-align:left">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr style="page-break-inside:avoid;background:'+(i%2?color+'1f':'#fff')+'">'+r.map(v=>'<td style="padding:2px 5px;border-bottom:1px solid #dde5e3;word-break:break-word">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  const byBox=list.map(p=>{
+    const items=p.items.filter(x=>x.qty>0),nums=[...new Set(items.map(x=>x.box))].sort((a,b)=>(a||1e9)-(b||1e9));
+    const c=colorOf(p),title=list.length>1?'<div style="font-size:15px;font-weight:700;background:'+c+';color:#fff;padding:5px 9px;margin:6px 0 8px;page-break-inside:avoid">'+esc(p.ip)+', поставка №'+esc(p.num)+' от '+ru(p.date)+'</div>':'';
+    const blocks=nums.map(b=>{
+      const r=items.filter(x=>x.box===b),bag=p.bags.findIndex(g=>g.boxes.includes(b)),w=(p.info[b]||{}).w;
+      const head=[b?'Короб №'+b:'Без короба',bag<0?'':'мешок №'+(bag+1),w?'вес '+w+' кг':'','всего '+r.reduce((n,x)=>n+x.qty,0)+' шт.'].filter(Boolean).join(', ');
+      return '<div style="width:341px"><h3 style="font-size:12px;margin:0 0 3px;color:'+c+'">'+esc(head)+'</h3>'
+        +grid([...(artOn()?['Артикул']:[]),'Размер','Цвет','Баркод','Штук'],r.map(x=>{const d=p.dict[x.code];return [...(artOn()?[d.art||'']:[]),d.size,d.color,x.code,x.qty]}),artOn()?['20%','13%','19%','36%','12%']:['16%','27%','42%','15%'],c)+'</div>';
+    });
+    let rows='';for(let i=0;i<blocks.length;i+=3)rows+='<div style="display:flex;gap:8px;align-items:flex-start;page-break-inside:avoid">'+blocks.slice(i,i+3).join('')+'</div>';
+    return title+rows;
+  }).join('');
+  const section=([n,h,r])=>r.length?'<div style="'+(r.length<=35?'page-break-inside:avoid':'')+'"><h3 style="font-size:12px;margin:4px 0 3px">'+n+'</h3>'+grid(h,r)+'</div>':'';
+  const short=list.map(p=>{
+    const sums={};p.items.filter(x=>x.qty>0).forEach(x=>sums[x.code]=(sums[x.code]||0)+x.qty);
+    const pairs=Object.entries(sums),per=Math.ceil(pairs.length/4),c=colorOf(p);if(!pairs.length)return '';
+    const name='По баркодам'+(list.length>1?': '+p.ip+', №'+p.num:'')+', всего '+pairs.reduce((n,r)=>n+r[1],0)+' шт.';
+    return '<div style="page-break-inside:avoid;border-left:5px solid '+c+';padding-left:7px;margin-bottom:6px"><h3 style="font-size:13px;margin:4px 0 3px;color:'+c+'">'+esc(name)+'</h3><div style="display:flex;gap:8px;align-items:flex-start">'
+      +[0,1,2,3].map(i=>{const r=pairs.slice(i*per,(i+1)*per);return '<div style="width:251px">'+(r.length?grid(['Баркод','Штук'],r,['70%','30%'],c):'')+'</div>'}).join('')+'</div></div>';
+  }).join('');
+  const el=document.createElement('div');
+  el.style.cssText='width:1040px;background:#fff;color:#10231f;font-family:Segoe UI,Arial,sans-serif;text-align:left';
+  el.innerHTML='<div style="border-bottom:4px solid '+main+';padding-bottom:5px;margin-bottom:8px"><div style="font-size:11px;color:#66756f">Отчёт о раскладке товара</div><div style="font-size:18px;font-weight:700;color:'+main+'">'+esc(ips)+'</div><div style="font-size:11px">'+(list.length>1?'Период: ':'Поставка №'+esc(list[0].num)+' от ')+period+'</div></div>'
+    +'<div style="display:flex;gap:6px;margin-bottom:10px">'+cards.map(([n,v])=>'<div style="flex:1;background:'+main+'14;border-radius:6px;padding:4px 8px"><div style="font-size:15px;font-weight:700;color:'+main+'">'+v+'</div><div style="font-size:10px;color:#66756f">'+n+'</div></div>').join('')+'</div>'
+    +byBox+(list.length>1?section(posts):'')+short+[list.length>1?parts[2]:[parts[2][0],parts[2][1].slice(2),parts[2][2].map(x=>x.slice(2))]].map(section).join('')
+    +'<div style="display:flex;justify-content:space-between;page-break-inside:avoid;padding-top:12px;font-size:12px">'+['Сдал','Принял'].map(t=>'<div style="width:470px"><div style="margin-bottom:22px">'+t+': ______________ / ______________________</div><div style="font-size:10px;color:#66756f;margin:-18px 0 16px 55px">подпись'+'&nbsp;'.repeat(28)+'Ф. И. О.</div><div>М.П.</div></div>').join('')+'</div>';
+  return el;
+}
+function pdf(list){
+  if(!list.length)return;if(!window.html2pdf)return say('err','Для PDF нужен интернет.');
+  window.scrollTo(0,0);say('ok','Готовлю PDF…');
+  const name=[...new Set(list.map(p=>p.ip))].join(', ')||'otchet';
+  html2pdf().set({margin:8,filename:name+'.pdf',html2canvas:{scale:2,scrollX:0,scrollY:0},jsPDF:{format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}}).from(reportNode(list)).save()
+    .then(()=>say('ok','PDF скачан.')).catch(()=>say('err','PDF не получился.'));
+}
+function excel(list){
+  if(!list.length)return;if(!window.XLSX)return say('err','Для Excel нужен интернет.');
+  const wb=XLSX.utils.book_new();
+  data(list).forEach(([n,h,r])=>{const ws=XLSX.utils.aoa_to_sheet([h,...r]);ws['!cols']=h.map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,ws,n)});
+  XLSX.writeFile(wb,'otchet.xlsx');say('ok','Excel скачан.');
+}
+$('rep').onclick=()=>{show([current()]);$('report').scrollIntoView()};
+$('print').onclick=()=>pdf([current()]);$('xlsx').onclick=()=>excel([current()]);
+$('aShow').onclick=()=>show(picked());$('aPdf').onclick=()=>pdf(picked());$('aXlsx').onclick=()=>excel(picked());
+$('finish').onclick=()=>{
+  if(!S.ip||!S.items.length)return say('err','Нужны ИП и хотя бы один товар.');
+  const loose=S.items.some(x=>!x.box&&x.qty)?' Есть товар без короба!':'';
+  if(!confirm('Завершить партию '+S.ip+'?'+loose))return;
+  S.archive.push(JSON.parse(JSON.stringify(current())));
+  S=Object.assign(fresh(),{dict:S.dict,archive:S.archive,boxes:S.boxes,open:S.open});
+  if(S.open.length)load(S.open.shift());else S.num=nextNum();
+  commit();past=[];$('backup').onclick();say('ok','Партия в архиве, резервная копия скачивается.');
+};
+$('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='raskladka-kopiya.json';a.click();say('ok','Копия скачана.')};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d.dict||!Array.isArray(d.items))throw 0;
+    if(confirm('Заменить текущие данные копией?')){S=Object.assign(fresh(),d);upgrade();numbering();commit();say('ok','Данные восстановлены.')}
+  }catch(x){say('err','Это не файл резервной копии.')}
+  e.target.value='';
+};
+$('reset').onclick=()=>{if(confirm('Очистить текущую партию? Архив и баркоды останутся.')){S=Object.assign(fresh(),{dict:S.dict,archive:S.archive,open:S.open});S.num=nextNum();commit()}};
+document.querySelectorAll('[data-voice]').forEach(el=>el.onchange=()=>{
+  const f=el.files[0];if(!f)return;
+  if(f.size>500000)return say('err','Файл большой. Нужна запись на пару секунд.');
+  const r=new FileReader();r.onload=()=>{try{localStorage.setItem('voice_'+el.dataset.voice,r.result);say(el.dataset.voice,'Голос сохранён.')}catch(x){say('err','Не удалось сохранить запись.')}};r.readAsDataURL(f);
+});
+$('test').onclick=()=>say('ok','Проверка звука.');
+$('noVoice').onclick=()=>{localStorage.removeItem('voice_ok');localStorage.removeItem('voice_err');say('ok','Обычный голос.')};
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.appendChild(e)});
+const eanOk=c=>/^\d{13}$/.test(c)&&[...c].reduce((n,d,i)=>n+d*(i%2?3:1),0)%10===0;
+const nameKey=v=>String(v).toLowerCase().replace(/ё/g,'е').replace(/^\s*ип[\s.:]+/,'').replace(/[^a-zа-я]/g,'');
+function readLabel(text){
+  const size=text.match(/разм[её]р[^0-9A-ZА-Я\n]*(\d{2,3}(?:\s?-\s?\d{2,3})?|X{0,3}[SL](?![a-z])|M(?![a-z]))/i);
+  const color=text.match(/цвет[ \t:.\-—]*([а-яёa-z][а-яёa-z\- ]*)/i);
+  const ip=text.match(/(?:^|[^А-ЯЁа-яё])(?:ИП|Индивидуальный предприниматель)[ \t.:]+([А-ЯЁ][А-ЯЁа-яё\-]+(?:[ \t]+[А-ЯЁ][а-яё]+){0,2}(?:[ \t]*[А-ЯЁ]\.[ \t]*(?:[А-ЯЁ]\.?)?)?)/);
+  const code=(text.match(/\d(?:[ ]?\d){12}/g)||[]).map(c=>c.replace(/ /g,'')).find(eanOk);
+  const art=text.match(/артикул[ \t:.\-—]*([0-9A-Za-zА-Яа-яЁё_\/\-]+)/i);
+  return {art:art?art[1]:'',size:size?size[1].replace(/\s/g,'').toUpperCase():'',color:color?color[1].trim():'',ip:ip?ip[1].trim():'',code:code||''};
+}
+async function readPhoto(file,worker){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const k=Math.min(3,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    let bar='';try{bar=(await new ZXing.BrowserMultiFormatReader(new Map([[ZXing.DecodeHintType.TRY_HARDER,true]])).decodeFromImageUrl(c.toDataURL())).getText()}catch(e){}
+    const found=readLabel((await worker.recognize(c)).data.text);found.code=bar||found.code;return found;
+  }finally{URL.revokeObjectURL(url)}
+}
+async function photos(files){
+  say('ok','Читаю фото… первый раз это может занять минуту.');$('photo').disabled=true;
+  let worker;
+  try{
+    await loadJs('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+    await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    worker=await Tesseract.createWorker('rus');
+    const list=[];
+    for(const [i,file] of files.entries()){
+      say('ok',`Читаю фото ${i+1} из ${files.length}…`);
+      try{list.push({...await readPhoto(file,worker),file:file.name})}catch(e){list.push({code:'',art:'',size:'',color:'',ip:'',file:file.name})}
+    }
+    if(files.length===1)fill(list[0].code,list[0]);else showQueue(list);
+  }catch(e){say('err','Не получилось прочитать фото. Проверь интернет или впиши вручную.')}
+  if(worker)await worker.terminate();
+  $('photo').disabled=false;
+}
+function showQueue(list){
+  const cell=(f,v,extra='')=>`<input data-q="${f}" value="${esc(v)}" ${extra}>`;
+  $('queue').innerHTML=table(['Фото','Баркод',...(artOn()?['Артикул']:[]),'Размер','Цвет','Штук','ИП на этикетке',''],list.map(r=>{const d={...r,...S.dict[r.code]};return [
+    `<span data-plan="${r.plan||''}" data-alt="${esc(r.alt||'')}">${esc(r.file)}</span>`,cell('code',r.code,'placeholder="пикни" size="15" style="min-width:160px"'),...(artOn()?[cell('art',d.art||r.art)]:[]),cell('size',d.size),cell('color',d.color),cell('qty',r.qty||'','type="number" min="0"'),`<span data-q="ip">${esc(r.ip)}</span>`,'<button data-qdel="1">Убрать</button>']}))
+    +'<button id="qAdd">Добавить всё в текущий короб</button> <button id="qKeep">Только запомнить баркоды</button> <button id="qClear">Отмена</button>';
+  say('ok','Проверь строки, впиши количество и нажми «Добавить всё».');
+}
+function addQueue(keep){
+  const rows=[...$('queue').querySelectorAll('tr')].slice(1),b=S.cur;
+  const get=(tr,f)=>{const el=tr.querySelector(`[data-q="${f}"]`);return (el.value??el.textContent).trim()};
+  if(!keep&&info(b).closed)return say('err','Короб '+b+' закрыт. Открой его или выбери другой.');
+  const ips=rows.map(r=>get(r,'ip')).filter(Boolean),name=S.ip||ips[0];
+  if(!keep&&!name){$('ip').focus();return say('err','Сначала впиши ИП.')}
+  const other=ips.find(v=>nameKey(v)!==nameKey(name));
+  if(!keep&&other&&!confirm('На одной из этикеток «'+other+'», а партия «'+name+'». Всё равно добавить всё сюда?'))return;
+  if(!keep&&!S.ip){S.ip=name;S.num=nextNum()}
+  let done=0;const left=[];
+  rows.forEach(tr=>{
+    const c=get(tr,'code')||tr.querySelector('[data-alt]').dataset.alt,q=keep?0:Math.floor(num(get(tr,'qty'))),p=num(tr.querySelector('[data-plan]').dataset.plan)||S.plan[c];
+    if(!c){left.push('нет баркода');return}
+    if(p&&total(c)+q>p){left.push('баркод '+c.slice(-4)+' больше плана');return}
+    S.dict[c]={...S.dict[c],size:get(tr,'size'),color:get(tr,'color')};if(tr.querySelector('[data-q="art"]'))S.dict[c].art=get(tr,'art');S.plan[c]=p||0;
+    if(keep){tr.remove();done++;return}
+    const x=S.items.find(x=>x.box===b&&x.code===c);
+    if(x)x.qty+=q;else S.items.push({box:b,code:c,qty:q});
+    tr.remove();done++;
+  });
+  if(!left.length)$('queue').innerHTML='';
+  commit();say(left.length?'err':'ok',(keep?'Запомнено баркодов: ':'Добавлено строк: ')+done+(left.length?'. Остались в списке: '+left.join(', ')+'.':'.'));
+}
+$('queue').onclick=e=>{
+  if(e.target.dataset.qdel){e.target.closest('tr').remove();if($('queue').querySelectorAll('tr').length<2)$('queue').innerHTML=''}
+  if(e.target.id==='qAdd')addQueue();
+  if(e.target.id==='qKeep')addQueue(true);
+  if(e.target.id==='qClear')$('queue').innerHTML='';
+  if(e.target.id==='qNext')pickColumns();
+};
+function fill(code,f){
+  if(!code)return say('err','Баркод на фото не виден. Сними ближе и ровнее.');
+  if(f.ip){
+    const known=[S.ip,...S.open.map(p=>p.ip),...S.archive.map(a=>a.ip)].find(n=>n&&nameKey(n)===nameKey(f.ip));
+    const name=known||f.ip;
+    if(!S.ip){S.ip=name;S.num=nextNum();commit()}
+    else if(nameKey(S.ip)!==nameKey(name)&&!confirm('На этикетке «'+name+'», а открыта партия «'+S.ip+'». Всё равно добавить сюда?'))return say('err','Не добавлено. Открой партию нужного ИП.');
+  }
+  closeNew();$('scan').value=code;scan();
+  if(pending){$('nArt').value=f.art;$('nSize').value=f.size;$('nColor').value=f.color;say('ok','Проверь баркод, размер и цвет, потом нажми «Добавить».')}
+}
+$('photo').onclick=()=>$('photoFile').click();
+$('photoFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)photos(f)};
+const artOn=()=>$('artOn').checked;
+try{$('artOn').checked=!!localStorage.getItem('raskladka_art')}catch(e){}
+$('nArtBox').hidden=!artOn();
+$('artOn').onchange=()=>{try{artOn()?localStorage.setItem('raskladka_art','1'):localStorage.removeItem('raskladka_art')}catch(e){}$('nArtBox').hidden=!artOn();$('report').innerHTML='';render()};
+const FIELDS=[['code','Баркод',/штрих|баркод|шк|barcode|ean/i],['art','Артикул',/артикул|sku/i],['size','Размер',/размер|size/i],['color','Цвет',/цвет|color/i],['plan','План (сколько всего)',/план|кол|qty|шт/i],['qty','Штук в текущий короб',null]];
+const isCode=v=>/^\d{8,14}$/.test(String(v).replace(/\s/g,''));
+let doc=null;
+async function pdfRows(buf){
+  await loadJs('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const pdfDoc=await pdfjsLib.getDocument({data:buf}).promise,pages=[];
+  for(let n=1;n<=pdfDoc.numPages;n++){
+    const items=(await (await pdfDoc.getPage(n)).getTextContent()).items.filter(i=>i.str.trim()),lines=[];
+    items.sort((a,b)=>b.transform[5]-a.transform[5]||a.transform[4]-b.transform[4]).forEach(i=>{
+      const y=i.transform[5];let l=lines[lines.length-1];
+      if(!l||Math.abs(l.y-y)>3)lines.push(l={y,items:[]});l.items.push(i);
+    });
+    pages.push(lines.map(l=>{const cells=[];l.items.sort((a,b)=>a.transform[4]-b.transform[4]).forEach(i=>{
+      const x=i.transform[4],c=cells[cells.length-1];
+      if(c&&x-c.end<6){c.text+=(x-c.end>1?' ':'')+i.str;c.end=x+i.width}else cells.push({x,end:x+i.width,text:i.str});
+    });return cells}));
+  }
+  return pages;
+}
+function labels(pages){
+  const out=pages.map(lines=>{const text=lines.map(l=>l.map(c=>c.text).join('  ')).join('\n'),codes=(text.match(/\b\d{8,14}\b/g)||[]),f=readLabel(text);
+    return new Set(codes).size===1&&(f.size||f.color||f.art)?{...f,code:codes[0]}:null});
+  return out.every(Boolean)?out:null;
+}
+function columns(pages){
+  const lines=pages.flat(),data=lines.filter(l=>l.some(c=>isCode(c.text)));
+  if(!data.length)return null;
+  const cols=[];data.flat().sort((a,b)=>a.x-b.x).forEach(c=>{const last=cols[cols.length-1];if(last&&c.x<last.end)last.end=Math.max(last.end,c.end);else cols.push({x:c.x,end:c.end})});
+  const place=l=>{const r=cols.map(()=>'');l.forEach(c=>{let best=0,score=-1e9;cols.forEach((k,i)=>{const o=Math.min(c.end,k.end)-Math.max(c.x,k.x);if(o>score){score=o;best=i}});r[best]=(r[best]+' '+c.text.trim()).trim()});return r};
+  const head=lines.slice(0,lines.indexOf(data[0])).reverse().find(l=>l.length>1);
+  return {head:head?place(head):cols.map(()=>''),rows:data.map(place)};
+}
+async function sheetRows(file){
+  if(!window.XLSX)throw 0;
+  const buf=await file.arrayBuffer();let wb;
+  if(/\.csv$/i.test(file.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1251').decode(buf)}wb=XLSX.read(t,{type:'string',raw:true})}
+  else wb=XLSX.read(buf);
+  const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).map(r=>r.map(v=>String(v).trim()));
+  const first=all.findIndex(r=>r.some(isCode));if(first<0)return null;
+  const rows=all.slice(first).filter(r=>r.some(isCode)),head=all.slice(0,first).reverse().find(r=>r.filter(Boolean).length>1)||[];
+  return {head:Array.from({length:Math.max(head.length,...rows.map(r=>r.length))},(_,i)=>head[i]||''),rows};
+}
+function sizeList(lines,fileName){
+  const fix=v=>v.trim().replace(/[Хх]/g,'X').replace(/[Мм](?=\s*[-–—:=]?\s*\d)/,'M').replace(/^[Сс](?=\s*[-–—:=]?\s*\d)/,'S');
+  const rows=lines.map(l=>fix(l).match(/^(XXS|XS|S|M|L|XL|XXL|XXXL|[2-6]XL|[2-6]\d)(?:\s*[-–—:=]\s*|\s+)(\d{1,5})(?:\s*шт\.?)?$/i)).filter(Boolean);
+  if(!rows.length)return null;
+  const art=lines.map(l=>l.trim()).find(l=>/^(?=.*\d)[A-Za-z][A-Za-z0-9_\/\-]{4,}$/.test(l))||fileName.replace(/\.[^.]+$/,'');
+  return rows.map(m=>{const size=m[1].toUpperCase(),q=+m[2];return {code:'',alt:art+'-'+size,art,size,color:'',qty:q,plan:q,ip:'',file:'без ШК'}});
+}
+function showSizes(list){
+  if(!artOn()){$('artOn').checked=true;$('artOn').onchange()}
+  showQueue(list);say('ok','В файле нет баркодов, всего '+list.reduce((n,r)=>n+r.qty,0)+' шт. Пикни баркод в пустое поле у каждого размера.');$('queue').querySelector('[data-q="code"]').focus();
+}
+async function openDoc(file){
+  say('ok','Читаю файл…');$('queue').innerHTML='';
+  try{
+    if(/\.pdf$/i.test(file.name)){
+      const pages=await pdfRows(await file.arrayBuffer());
+      if(!pages.flat().length)return say('err','В этом PDF нет текста, только картинки. Сделай снимки и загрузи через «Фото ШК».');
+      const l=labels(pages);
+      if(l){if(l.some(r=>r.art)&&!artOn()){$('artOn').checked=true;$('artOn').onchange()}return showQueue(l.map((r,i)=>({...r,file:'стр. '+(i+1)})))}
+      doc=columns(pages);
+      if(!doc){const list=sizeList(pages.flat().map(l=>l.map(c=>c.text).join(' ')),file.name);if(list)return showSizes(list)}
+    }else doc=await sheetRows(file);
+    if(!doc)return say('err','В файле не нашёл баркодов.');
+    const sample=i=>doc.head[i]||'Колонка '+(i+1);
+    $('queue').innerHTML='<p><b>Что взять из файла?</b> Строк с баркодами: '+doc.rows.length+'</p>'+FIELDS.map(([f,n,re])=>{
+      let at=re?doc.head.findIndex(h=>re.test(h)):-1;
+      if(f==='code'&&at<0)at=doc.rows[0].findIndex(isCode);
+      return `<label>${n}<select data-col="${f}"><option value="">не брать</option>`+doc.head.map((_,i)=>`<option value="${i}" ${i===at?'selected':''}>${esc(sample(i))}: ${esc(doc.rows[0][i]||'')}</option>`).join('')+'</select></label>';
+    }).join('')+'<div><button id="qNext">Дальше</button> <button id="qClear">Отмена</button></div>';
+    say('ok','Выбери колонки и нажми «Дальше».');
+  }catch(e){say('err','Не получилось прочитать файл. Для PDF и Excel нужен интернет.')}
+}
+function pickColumns(){
+  const at={};$('queue').querySelectorAll('[data-col]').forEach(el=>{if(el.value!=='')at[el.dataset.col]=+el.value});
+  if(at.code===undefined)return say('err','Выбери колонку с баркодом.');
+  if(at.art!==undefined&&!artOn()){$('artOn').checked=true;$('artOn').onchange()}
+  const list=doc.rows.map((r,i)=>{const v=f=>at[f]===undefined?'':String(r[at[f]]??'').trim();return {file:'строка '+(i+1),code:v('code').replace(/\s/g,''),art:v('art'),size:v('size'),color:v('color'),plan:Math.floor(num(v('plan'))),qty:v('qty'),ip:''}}).filter(r=>isCode(r.code));
+  showQueue(list);
+}
+$('doc').onclick=()=>$('docFile').click();
+$('docFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openDoc(f)};
+const noCode=()=>[...new Set([...Object.keys(S.plan),...S.items.map(x=>x.code)])].filter(c=>!isCode(c)&&S.dict[c]);
+const fileRows=()=>[...$('queue').querySelectorAll('tr')].filter(tr=>tr.querySelector('[data-alt]:not([data-alt=""])')&&!tr.querySelector('[data-q="code"]').value.trim());
+function picks(){
+  const val=(tr,f)=>tr.querySelector(`[data-q="${f}"]`)?.value||'';
+  const list=[...fileRows().map((tr,i)=>['row',i,val(tr,'art'),val(tr,'size'),val(tr,'qty')]),...noCode().map(c=>['code',c,S.dict[c].art||'',S.dict[c].size,S.plan[c]||total(c)])];
+  $('nPick').innerHTML=list.length?'<b style="width:100%">Это какой товар из файла?</b>'+list.map(([t,id,art,size,q])=>`<button data-pick="${t}" data-id="${esc(id)}">${esc([size,art].filter(Boolean).join(', '))} (${esc(q)} шт.)</button>`).join(''):'';
+}
+function link(old,c){
+  if(!isCode(c))return say('err','Баркод должен быть из 8–14 цифр.');
+  if(S.dict[c])return say('err','Этот баркод уже записан за другим товаром.');
+  S.dict[c]=S.dict[old];delete S.dict[old];
+  [S,...S.open].forEach(p=>{if(old in p.plan){p.plan[c]=p.plan[old];delete p.plan[old]}p.items.forEach(x=>{if(x.code===old)x.code=c})});
+  commit();say('ok','Баркод '+c.slice(-4)+' привязан к размеру '+S.dict[c].size+'.');return true;
+}
+$('nPick').onclick=e=>{
+  const d=e.target.dataset,c=pending;if(!d.pick||!c)return;
+  if(d.pick==='row'){
+    const tr=fileRows()[d.id];closeNew();tr.querySelector('[data-q="code"]').value=c;say('ok','Баркод записан в таблицу из файла. Не забудь добавить строки.');
+  }else{closeNew();if(link(d.id,c)&&!S.items.some(x=>x.code===c)&&S.ip)add(c)}
+};
+document.body.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!=='Tab')return;
+  const t=e.target,v=t.value?.trim();
+  if(t.dataset.link!==undefined&&v){e.preventDefault();link(t.dataset.link,v)}
+  if(t.dataset.q==='code'&&v){
+    e.preventDefault();const all=[...$('queue').querySelectorAll('[data-q="code"]')];
+    if(all.some(el=>el!==t&&el.value.trim()===v)){t.value='';return say('err','Этот баркод уже стоит в другой строке.')}
+    (all.slice(all.indexOf(t)+1).find(el=>!el.value)||t).focus();say('ok','Баркод записан.');
+  }
+});
+// --- синхронизация с приватным репозиторием GitHub ---
+$('service').insertAdjacentHTML('beforeend',`<div style="width:100%"><h3>Синхронизация с GitHub</h3><label>Приватный репозиторий с данными<input id="ghRepo" placeholder="логин/raskladka-data" autocapitalize="off"></label><label>Ключ доступа (token)<input id="ghToken" type="password" autocomplete="off"></label><button id="ghOn">Подключить</button> <button id="ghNow">Синхронизировать сейчас</button> <button id="ghOff">Отключить на этом устройстве</button><p id="ghState">Не подключено.</p></div>`);
+const readJson=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
+const writeJson=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let gh=readJson('raskladka_gh'),sync=readJson('raskladka_gh_sync')||{sha:null,dirty:false},ghQueue=Promise.resolve(),ghTimer=null,ghEdits=0,ghApplying=false;
+const ghSay=t=>$('ghState').textContent=t;
+const ghApi=(path,opt={})=>fetch('https://api.github.com/repos/'+gh.repo+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'}});
+const toB64=t=>{const b=new TextEncoder().encode(t);let r='';for(let i=0;i<b.length;i+=32768)r+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(r)};
+const fromB64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const hasData=d=>!!(d.ip||d.items.length||d.archive.length||d.open.length||Object.keys(d.dict).length);
+const saveSync=()=>writeJson('raskladka_gh_sync',sync);
+function ghApply(data){
+  if(hasData(S))writeJson(KEY+'_before_sync',S);
+  S=Object.assign(fresh(),data);past=[];future=[];last=JSON.stringify(S);
+  ghApplying=true;store();ghApplying=false;$('report').innerHTML='';$('queue').innerHTML='';closeNew();render();
+}
+async function ghPush(){
+  const edits=ghEdits,body={message:'данные раскладки',content:toB64(JSON.stringify(S))};if(sync.sha)body.sha=sync.sha;
+  const r=await ghApi('/contents/data.json',{method:'PUT',body:JSON.stringify(body)});
+  if(r.status===409||r.status===422)return ghPull();
+  if(!r.ok)throw new Error(r.status);
+  sync.sha=(await r.json()).content.sha;sync.dirty=edits!==ghEdits;saveSync();
+  ghSay('Сохранено в GitHub в '+new Date().toLocaleTimeString('ru-RU'));
+}
+async function ghPull(){
+  const r=await ghApi('/contents/data.json');
+  if(r.status===404){sync.sha=null;if(hasData(S))return ghPush();return ghSay('Подключено. Данных пока нет.')}
+  if(!r.ok)throw new Error(r.status);
+  const sha=(await r.json()).sha;
+  if(sha===sync.sha)return sync.dirty?ghPush():ghSay('Всё актуально.');
+  const blob=await ghApi('/git/blobs/'+sha);if(!blob.ok)throw new Error(blob.status);
+  const data=JSON.parse(fromB64((await blob.json()).content));
+  const conflict=hasData(S)&&(sync.dirty||!sync.sha)&&JSON.stringify(data)!==JSON.stringify(S);
+  sync.sha=sha;
+  if(conflict&&!confirm('Данные на этом устройстве и в GitHub разные.\n\nОК: взять из GitHub.\nОтмена: оставить здешние и записать их в GitHub.')){sync.dirty=true;saveSync();return ghPush()}
+  ghApply(data);sync.dirty=false;saveSync();ghSay('Данные загружены из GitHub.');
+}
+function ghRun(task){
+  if(!gh)return ghQueue;
+  return ghQueue=ghQueue.then(task).catch(e=>{
+    const m=e.message==='401'?'Ключ не подходит или закончился его срок.':e.message==='403'||e.message==='404'?'Нет доступа к репозиторию. Проверь права ключа.':'Нет связи с GitHub, попробую позже.';
+    ghSay(m+' Данные сохранены на этом устройстве.');say('err','GitHub: '+m);
+  });
+}
+window.onStore=()=>{if(ghApplying)return;ghEdits++;sync.dirty=true;saveSync();clearTimeout(ghTimer);ghTimer=setTimeout(()=>ghRun(ghPush),3000)};
+$('ghOn').onclick=async()=>{
+  const repo=$('ghRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/+$/,''),token=$('ghToken').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return ghSay('Впиши репозиторий в виде логин/название и ключ.');
+  gh={repo,token};
+  try{
+    const r=await ghApi('');if(!r.ok){gh=null;return ghSay('Репозиторий не открылся. Проверь название и ключ.')}
+    if(!(await r.json()).private){gh=null;return ghSay('Этот репозиторий публичный, данные увидят все. Нужен приватный.')}
+  }catch(e){gh=null;return ghSay('Нет связи с GitHub.')}
+  writeJson('raskladka_gh',gh);sync={sha:null,dirty:false};saveSync();$('ghToken').value='';ghRun(ghPull);
+};
+$('ghNow').onclick=()=>gh?ghRun(ghPull):ghSay('Сначала подключи.');
+$('ghOff').onclick=()=>{gh=null;clearTimeout(ghTimer);try{localStorage.removeItem('raskladka_gh');localStorage.removeItem('raskladka_gh_sync')}catch(e){}ghSay('Отключено. Данные на устройстве остались.')};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ghRun(ghPull)});
+window.addEventListener('online',()=>ghRun(ghPull));
+if(gh){$('ghRepo').value=gh.repo;ghSay('Подключено.');setTimeout(()=>ghRun(ghPull),0)}
+['backup','restore','reset','file'].forEach(i=>$('service').appendChild($(i)));
+const main=document.querySelector('main');
+let voiceHidden=$('settings');
+function page(p){
+  [...main.children].forEach(el=>{
+    if(el.id==='msg')return;
+    const on=el.id==='service'?p==='set':el.id==='tools'?p==='tools':el.id==='settings'?false:el.id==='bill'?p==='bill':el.id==='report'?p==='work'||p==='arch':el.querySelector('#aIp')?p==='arch':p==='work';
+    el.classList.toggle('off',!on);
+  });
+  voiceHidden.classList.toggle('off',p!=='set');
+  $('report').innerHTML='';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
+}
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.page)page(e.target.dataset.page)};
+render();page('work');$('scan').focus();
+</script>
+</body>
+</html>
